@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Secret Santa de l'équipe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<style>
+  :root{
+    --nuit:#0f2a22; --sapin:#1d4a3a; --houx:#b3262e; --houx2:#d23a43;
+    --creme:#fbf5ea; --or:#d9a441; --encre:#22302b; --doux:#6b7a73;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:var(--encre);
+    background:radial-gradient(ellipse at 50% -10%,#2b6550 0%,var(--sapin) 35%,var(--nuit) 100%) fixed;
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;
+    padding:40px 16px 60px;overflow-x:hidden;
+  }
+  .neige{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .neige span{position:absolute;top:-10px;color:#fff;opacity:.7;animation:tombe linear infinite}
+  @keyframes tombe{to{transform:translateY(110vh) translateX(30px)}}
+  @media (prefers-reduced-motion:reduce){.neige{display:none}}
+
+  header{text-align:center;color:var(--creme);position:relative;z-index:1;margin-bottom:22px}
+  header .chapeau{font-size:48px;line-height:1}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:clamp(28px,6vw,40px);margin:10px 0 6px;letter-spacing:.5px}
+  header p{margin:0;color:#cfe0d8;font-size:15px}
+  .places{display:inline-flex;gap:8px;align-items:center;margin-top:14px;padding:6px 14px;border-radius:99px;
+    background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-size:13px;color:#e8f1ec}
+  .places i{width:8px;height:8px;border-radius:50%;background:var(--or);display:inline-block}
+
+  .carte{position:relative;z-index:1;width:100%;max-width:420px;background:var(--creme);border-radius:18px;
+    padding:28px 26px;box-shadow:0 20px 50px rgba(0,0,0,.35);border-top:6px solid var(--houx)}
+  .carte h2{font-family:Georgia,serif;margin:0 0 4px;font-size:22px}
+  .carte .sous{margin:0 0 20px;color:var(--doux);font-size:14px}
+  label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+  input{width:100%;font:inherit;font-size:16px;padding:11px 13px;border:1.5px solid #d8d0c0;border-radius:10px;background:#fff;color:var(--encre)}
+  input:focus{outline:none;border-color:var(--sapin);box-shadow:0 0 0 3px rgba(29,74,58,.15)}
+  .deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .deux label{margin-top:0}
+  button{font:inherit;font-weight:600;font-size:16px;border:0;border-radius:10px;padding:13px 18px;cursor:pointer;width:100%;
+    background:var(--houx);color:#fff;margin-top:20px;transition:background .15s,transform .1s}
+  button:hover{background:var(--houx2)}
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.6;cursor:wait}
+  button.discret{background:transparent;color:var(--doux);font-weight:500;font-size:14px;margin-top:10px;padding:8px}
+  button.discret:hover{color:var(--encre);background:rgba(0,0,0,.04)}
+  .erreur{margin:14px 0 0;padding:10px 12px;border-radius:8px;background:#fbe3e4;color:#8a1c22;font-size:14px;display:none}
+  .erreur.vu{display:block}
+  .aide{margin:16px 0 0;font-size:12.5px;color:var(--doux);text-align:center}
+
+  .cache{display:none}
+  #ecranTirage{text-align:center}
+  .cadeau{font-size:88px;line-height:1;margin:8px 0 4px;display:inline-block;transform-origin:50% 90%}
+  .cadeau.secoue{animation:secoue .5s ease-in-out 3}
+  @keyframes secoue{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+  .resultat{margin:10px 0 0;min-height:30px}
+  .resultat .intro{color:var(--doux);font-size:14px;margin:0}
+  .nom{font-family:Georgia,serif;font-size:clamp(26px,7vw,34px);font-weight:700;color:var(--houx);margin:6px 0 2px;word-break:break-word}
+  .nom.melange{color:var(--doux);font-family:ui-monospace,Consolas,monospace;letter-spacing:2px}
+  .infos{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0 0}
+  .infos span{background:#efe6d3;border-radius:99px;padding:5px 12px;font-size:13px}
+  .secret{margin:18px 0 0;padding:12px;border-radius:10px;background:#e8f0eb;color:var(--sapin);font-size:13.5px;line-height:1.45}
+  footer{position:relative;z-index:1;margin-top:26px;color:#9fb8ad;font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="neige" aria-hidden="true"></div>
+
+<header>
+  <div class="chapeau">🎅</div>
+  <h1>Secret Santa de l'équipe</h1>
+  <p>Connecte-toi pour découvrir à qui tu offres un cadeau.</p>
+  <div class="places"><i></i><span id="places"></span></div>
+</header>
+
+<main class="carte">
+  <form id="ecranLogin" autocomplete="off">
+    <h2>Connexion</h2>
+    <p class="sous">Réservé aux membres de l'équipe.</p>
+    <div class="deux">
+      <div><label for="prenom">Prénom</label><input id="prenom" required autocapitalize="words"></div>
+      <div><label for="nomFamille">Nom</label><input id="nomFamille" required autocapitalize="characters"></div>
+    </div>
+    <button id="btnLogin" type="submit">Se connecter</button>
+    <p class="erreur" id="erreur" role="alert"></p>
+    <p class="aide">Écris ton prénom et ton nom comme sur la liste de l'équipe (accents et majuscules : peu importe).</p>
+  </form>
+
+  <section id="ecranTirage" class="cache" aria-live="polite">
+    <h2 id="bonjour"></h2>
+    <div class="cadeau" id="cadeau">🎁</div>
+    <div class="resultat" id="resultat">
+      <p class="intro">Ta personne a été tirée au sort. Prêt·e à la découvrir ?</p>
+    </div>
+    <button id="btnTirer" type="button">Découvrir ma personne</button>
+    <div id="apres" class="cache">
+      <div class="infos" id="infos"></div>
+      <p class="secret">🤫 Garde le secret ! Ce tirage est définitif : si tu te reconnectes, tu retomberas toujours sur la même personne.</p>
+    </div>
+    <button class="discret" id="btnSortir" type="button">Se déconnecter</button>
+  </section>
+</main>
+
+<footer>Chaque participant a une seule personne à gâter, et personne ne se tire soi-même.</footer>
+
+<script>
+"use strict";
+const DATA = {"iter":100000,"n":29,"budget":"","date":"","e":{"09e5d3ce5bc875d8e67b0f71":{"s":"aXWCtjSLCz87vfUyKIe3pQ==","c":"K5e5ksedB4R8aT/iXjgomS4Yqfyr4MLyPEz+/Lb/KwjYi2kQjKe5rXtAzhq00uszTGs=","t":"DPg4HDmb/Cb1JtcHOJKp7AaZbabDfxuplWUPlDmVZK4="},"0b3033643bb9b337f379420b":{"s":"/Q/jLRF6MOMy31AjEY7xNA==","c":"EMPUMmMMYQQrqGt+lVgfjswprPo15YvnSU96awMx2EeEjjcTu80CUxVN1EF/","t":"aIdLLqkedBEz9qev/Ep88TXnl+Fc6DIrEtPosdZwSTo="},"0d801a3dd6f90331d2cef02f":{"s":"eAFzXoqvwfyr7tvj3uBzdg==","c":"+bfFVLpnbokgHlk5f7uRxjrjNSJ8Nl0R82/YUquLyKt8X18pk9q1k5ImtTG+FA==","t":"69oXSCYTFOkHN0ugvoh85yF0cGlm4woT1sEXBY2vGKo="},"0f34d3b38d2f1e79d04aaf8d":{"s":"rsACdXop0yMXVDxOynOFug==","c":"xZny+WLdpA3GDryA6v0biJUCfaUEIN2y75pl14NGLx4TreF/bYPypAY=","t":"S4YRQthO2cHBEtDCl71e+a6M7QUfVrzcoOO/t5jCXT0="},"0fc9e425919ad1d4faee25f6":{"s":"5rdqUzNdhcM17sIOWA6e1w==","c":"8IBHHyl9DrjOW0AaBZG/MgWYRg4Yk2ryaUP4Fe+jfmqqwLnpXl7cKuW3ZHwiqo8=","t":"RQVslQ/tTqUkYfwqKG9kdNdHgsdNcExHWoH5lxIXkok="},"1dfe01d2c37565af25fc0479":{"s":"uk8brGns0E1ap6DeslMtAg==","c":"TG2/Am5lKtpsp9XN2ggwLT1fCUVFkijF/tFrXANMjpYupFA5lT33WIhQIEM2Fkw=","t":"XznOtRl0P6uNCmma3WOtzOF/e/HkjvQi2TzkQG0/pes="},"2482636970e0a017d7261ac2":{"s":"nhWQdjwtm46Kw3ujPfcAJw==","c":"tyHIr7aVAv5IQpJc1FhogqbHVLwDDKkgtKCV2gVdtyG4AhQ+gAbVA41/pqlfx1rj9Q==","t":"0KaXIRdWnpR+Idcx+PuYnMyyT5P3OMwnp0I3fnu0juM="},"25ccff5b615d9b099ff48d22":{"s":"OWxH4WGB0UyLp1OjS8Dtzg==","c":"EyucuptwawlhSngZuM4rXfwdQCuz9RykDQYl49za7lBXgAw01QteOlqzxHOPiiPZRw==","t":"DTs7bOEtXNBFdTiEgSYQ9v+wfHrcWjo2W0auaYe5x0w="},"456bdf09f9021424f74f767e":{"s":"VFViz+EsLtregDn0D/5SMg==","c":"jg1bJJSfzCe0KT44xVVJHSMD54v6/54zSpobp4FNl/KpGzOccHIUVyYXgdyHZM9R","t":"rSQpGQIcLu2+E5Nd9rKblfoVguf6PLZZHXAPtUewwKY="},"4a0bd933e5c8e524fa0e0426":{"s":"MvieGnGnq7xL5pAvkGFE7Q==","c":"hzrmlAwCNj29Brm/G+sWY2DycrMUKyvgSHYS+jBDsjL7XQP7b92Ckbk=","t":"+fjFfp97SGcFovS5Ar2pH4W0tV8t5VorxACGB7VBY4Y="},"5969dcf34fc44476f876e13e":{"s":"WvKyGYzrJvOOahjyaVLZow==","c":"ugwEod0WvxEXGQLXZYrvIjSnVYwHDNScr9qx2TMrXEqh0JbIlpCWnO0jqCI=","t":"whT+bJNyAk/8TS7eqLcRKaIFohlhzOfIKyLc5amSlLE="},"5a9efc5330f5c5a24a7394d0":{"s":"EPVLDudCirQUzK9kxZTchA==","c":"xT2drg0Vo4dKFR0TSdpCcS3GpCQEIDrVAthG2M/pBe9eMLwNGU4ABfdEo6RiJsk=","t":"3fkB9p+ZPXsmD7e4BlBNnUQMNGKtNesoE35r89/F1g0="},"6ab8a1711d9a47d3e5e04c9c":{"s":"b0OFYV7WwnSJrYwYN/31uA==","c":"rPKYd/IhXEBhDX13rKMrRzsNuqtj8OovSlvknBVfNuE46borcfYqBZmX9A==","t":"QX/BOZ7hOlDKH2SpQg1iyJ54v+Bc56Aj43T/5BQW93M="},"7244ff438109e008bad1c87b":{"s":"6RUYCjYKtq9NfdkutyJYpw==","c":"UzW+QR7mWvwrqhFlyoG7hckLLDnQ2WEYBarWotNdF9nPMlJEX1L/fOYcwSb0PlwI1g==","t":"Q+KcNkIhnIN+jbNDqX6f44nflm7KIKsR6TOxFWrC6vA="},"727723e5dcf64318fffc4e78":{"s":"c+beziCRpzQ5LF/kWhQ3BA==","c":"DPMNp+kcMi8WXExr6p2U7Snx5WMKMNf/2aMrvjuQTByA3cGcFXPe","t":"NtEF33S1CXPdRh52PQjMi7W0af9Rgla69FxiqvJQsms="},"7309b2e3955cc5b950506080":{"s":"sJhsw2N8PqgBME4K2zI4Yw==","c":"+uozV+xA4JvBkASRfrjG0INqKpsRhraftxMqCSk0WfrqNThH6bLakQ==","t":"BedS8ZAkR4Z/sJoD5y6CTMC1HUGxvixi2TeoR0s1sjo="},"800dc67f93863773418e0609":{"s":"Nl34NH9C5/uPyEHmfi90DQ==","c":"jWrC9gTOjBk3CJdKTbIzAFkwOwBu2kwukBq9mR023YJB1dD6JkkOTq6RKF7CHg==","t":"bmbN3AMoKIMfgamNkO93QItUYTFDYPn/INuuB4u0ct4="},"85778b32f9c38fc9aff5e632":{"s":"vXQWebyKmHqa/krjZv2JrQ==","c":"Z3wFYmcYI1QCcNXWem7xtPXYfjZmj2aDV3e0/mtv6KliiUSw/78rlpevJw==","t":"OV4NuBzO1UCUkTGsK/jiFi+yGVfOkGCjIU9U6eohrXo="},"96d33f3424897a33e3d2c728":{"s":"jxP3VLF1fDnjJhx/2BL3Hw==","c":"/a/a2A4zOctEYOm3qgKr177KkPM2pOn9SF8fgaapdERS5Uxw0tr0F3x/LuBn2bML7w==","t":"OGPtPltbovmcq4qf8iMB7FZlx3YZosaOAyNKHW3BqOk="},"989fe135e20c7efda493afae":{"s":"bUR6lq2mVXFzKA7IBT7tkg==","c":"qhl6aPziwZ3+XRNL5G0tt26B2iWiu7hwLMz3yjuDbji5F7TRMYYyGMv1u8Tx","t":"xVQV5f+pD/lzhx7p9MfuQktm+gWdTDc3U1GPB4o6h0k="},"9b39029d481b773beb01bbaa":{"s":"i4jKG/E91TVb8xJpQMPpRA==","c":"ilaRFLry7fe1sjYH4nKuaMMbZ4tigcuKPpiY+k9MaLPAdE4rE79YxFQ=","t":"jnonZS3bp3i/v8IK1hfCMWXvYXjD6nFn5oz1YcTeidM="},"a8f25aaa8d9797b1ba75bf1b":{"s":"mR4wHfRM4HSFMdwFKiG8sA==","c":"GnpKOHkWrI4PoB7gAd8N1Eh+2kGARCSkMdZHuWW4znQEXMJK4sBNFVSy","t":"njgvtcdBdNIB8UvSxWp/iPqzh4cngi6UkKe+oznWg5s="},"b7356b27de270a1b04fb412b":{"s":"2EWj/n0t2qrxwkXo5oWEIw==","c":"cr+5vvHEommNg9SFaXaOR1Mo1NeygZVIVc2turky0t8CyM80zCSrJhZxgH0i","t":"XHBMkrWZrnkXhUq3GN+SyrqmqzOMcMDVh/u8zg/D83E="},"b89980002cf1b6a82a1444f5":{"s":"i/pPyj+VzvZFHZgRiVk3BA==","c":"4UCgDHZswn+ST0z3FuhLIXKvudxIawSlyaHnrJYp4RYgfY5s61TPvhQ=","t":"V30HJhnLfpB1SpaqrU4uNawG+aZhExQmSonI55/XCOU="},"c4af687af0188ce3769e3ee7":{"s":"NMOgX6YcxydpbtIPpbQj5g==","c":"FY902Q4I2TsaJtNlwze/YKPfDya4G0zS6K+MTAnHr1Kl1Wvz3xMit/tz","t":"M1OdPHjQsBPcVKHH95yIAwV+SXHNijQCyAeIwQcwmHA="},"d6970cb2eeecbcc7a945d1c3":{"s":"HilSct1dYMeyq3R1SSyRtw==","c":"FC+UsPjxvZp01MZmfz7eEGYrTpW+EiMhzUd1he7rvLAXLShLPQDh4ivsv58=","t":"GmxVx6jxb4S6paKF2cWoZaPzFEQqKrDch0LqGwW+Jmc="},"da1b93411e91f24539781207":{"s":"sBB/KlGB4wfzTRGEQQHf6g==","c":"sUp/VJz7UA3mP11hP+4dqC+t5nZOpYQTQm6op/iuE7NYAG1dRmtUbbU9Btig4sNS","t":"1RDJe9JryDaXMysNTd44VDelFqtjHfeFSeD2fyZmfJk="},"f20be342fda3be1dbb1eb318":{"s":"2WZq2mObwVxzUwXO5csNjA==","c":"AWf3nLTij/CdYrPmPKLLF4mZqqgaFSrv+URnrHJSqobsk8SxYhI0Zgne/XZWUt8=","t":"vKzQbK6njk6/qZ3wHvqHPtbC3khA4hVX9XjYqISCEl0="},"f3489de728e4899bd2e54073":{"s":"KhdWv9ZGVhm+7WfAtP5qjw==","c":"2+jPxBPeDvOOWwpFgurcpSBEXjDAYNkXf3u7hQBVfVrcpQEG3dvgBw==","t":"20E2dnhHtkejeyreP01lt4UunFuUmfNc8qAf8m5FmVY="}}};
+const enc = new TextEncoder();
+const $ = id => document.getElementById(id);
+
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, "");
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+const deB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+async function ident(n) {
+  return hex(await crypto.subtle.digest("SHA-256", enc.encode("santa-v1|" + n))).slice(0, 24);
+}
+async function hmac(cle, donnees) {
+  const k = await crypto.subtle.importKey("raw", cle, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, donnees));
+}
+async function trouver(prenom, nom) {
+  for (const n of [norm(prenom + nom), norm(nom + prenom)]) {
+    if (n && DATA.e[await ident(n)]) return { n, entree: DATA.e[await ident(n)] };
+  }
+  return null;
+}
+async function ouvrir(entree, n) {
+  const base = await crypto.subtle.importKey("raw", enc.encode(n), "PBKDF2", false, ["deriveBits"]);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: deB64(entree.s), iterations: DATA.iter, hash: "SHA-256" }, base, 512));
+  const ek = bits.slice(0, 32), mk = bits.slice(32);
+  const ct = deB64(entree.c), tag = deB64(entree.t);
+  const t2 = await hmac(mk, ct);
+  let diff = t2.length ^ tag.length;
+  for (let i = 0; i < tag.length; i++) diff |= t2[i] ^ tag[i];
+  if (diff) return null;
+  const clair = new Uint8Array(ct.length);
+  for (let i = 0; i * 32 < ct.length; i++) {
+    const cpt = new Uint8Array([i >>> 24, (i >>> 16) & 255, (i >>> 8) & 255, i & 255]);
+    const bloc = await hmac(ek, cpt);
+    for (let j = 0; j < 32 && i * 32 + j < ct.length; j++) clair[i * 32 + j] = ct[i * 32 + j] ^ bloc[j];
+  }
+  return JSON.parse(new TextDecoder().decode(clair));
+}
+window.SANTA = { trouver, ouvrir, norm };
+
+// --- Interface ---------------------------------------------------------------
+$("places").textContent = `${DATA.n} participants · ${DATA.n} places, pas une de plus`;
+
+let session = null;
+const MEMO = "santa-v1-moi";        // retient la personne connectée sur ce navigateur
+const memo = {
+  lire() { try { return JSON.parse(localStorage.getItem(MEMO)); } catch { return null; } },
+  ecrire(v) { try { v ? localStorage.setItem(MEMO, JSON.stringify(v)) : localStorage.removeItem(MEMO); } catch {} },
+};
+
+function erreur(msg) { const e = $("erreur"); e.textContent = msg; e.classList.toggle("vu", !!msg); }
+
+$("ecranLogin").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  erreur("");
+  const prenom = $("prenom").value, nom = $("nomFamille").value;
+  const btn = $("btnLogin");
+  btn.disabled = true; btn.textContent = "Vérification…";
+  try {
+    const t = await trouver(prenom, nom);
+    if (!t) return erreur("Ce nom n'est pas dans la liste de l'équipe. Vérifie l'orthographe.");
+    const r = await ouvrir(t.entree, t.n);
+    if (!r) return erreur("Erreur de lecture du tirage. Recharge la page.");
+    session = r;
+    const m = memo.lire();
+    const dejaVu = !!(m && m.n === t.n && m.vu);
+    memo.ecrire({ n: t.n, vu: dejaVu });
+    session.n = t.n;
+    montrerTirage(dejaVu);
+  } catch (e) {
+    erreur("Ton navigateur ne permet pas la connexion. Essaie avec Chrome, Edge, Firefox ou Safari à jour.");
+  } finally {
+    btn.disabled = false; btn.textContent = "Se connecter";
+  }
+});
+
+function montrerTirage(dejaVu) {
+  $("ecranLogin").classList.add("cache");
+  $("ecranTirage").classList.remove("cache");
+  $("bonjour").textContent = `Bonjour ${session.moi} !`;
+  $("resultat").innerHTML = '<p class="intro">Ta personne a été tirée au sort. Prêt·e à la découvrir ?</p>';
+  $("btnTirer").classList.remove("cache");
+  $("apres").classList.add("cache");
+  $("cadeau").textContent = "🎁";
+  const infos = $("infos");
+  infos.innerHTML = "";
+  if (DATA.budget) infos.insertAdjacentHTML("beforeend", "<span></span>"), infos.lastChild.textContent = "💶 Budget : " + DATA.budget;
+  if (DATA.date) infos.insertAdjacentHTML("beforeend", "<span></span>"), infos.lastChild.textContent = "📅 Échange : " + DATA.date;
+  if (dejaVu) afficherCible();
+}
+
+function afficherCible() {
+  $("btnTirer").classList.add("cache");
+  $("cadeau").classList.remove("secoue");
+  $("cadeau").textContent = "🎉";
+  $("resultat").innerHTML = '<p class="intro">Tu offres un cadeau à</p><div class="nom"></div>';
+  $("resultat").querySelector(".nom").textContent = session.cible;
+  $("apres").classList.remove("cache");
+  memo.ecrire({ n: session.n, vu: true });
+}
+
+$("btnTirer").addEventListener("click", () => {
+  if (!session) return;
+  $("btnTirer").classList.add("cache");
+  const cadeau = $("cadeau");
+  cadeau.classList.add("secoue");
+  const res = $("resultat");
+  res.innerHTML = '<p class="intro">Tirage en cours…</p><div class="nom melange"></div>';
+  const zone = res.querySelector(".nom");
+  const lettres = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const longueur = session.cible.length;
+  const debut = performance.now(), duree = 1600;
+  (function tour(t) {
+    const p = Math.min(1, (t - debut) / duree);
+    const fixes = Math.floor(p * longueur);
+    let s = "";
+    for (let i = 0; i < longueur; i++) {
+      const c = session.cible[i];
+      s += i < fixes || c === " " ? (p < 1 ? (c === " " ? " " : "•") : c) : lettres[Math.random() * 26 | 0];
+    }
+    zone.textContent = s;
+    if (p < 1) return requestAnimationFrame(tour);
+    afficherCible();
+  })(debut);
+});
+
+$("btnSortir").addEventListener("click", () => {
+  session = null;
+  memo.ecrire(null);
+  $("ecranLogin").reset();
+  $("resultat").innerHTML = "";
+  $("ecranTirage").classList.add("cache");
+  $("ecranLogin").classList.remove("cache");
+  erreur("");
+  $("prenom").focus();
+});
+
+// Retour direct sur son tirage après un rechargement (même navigateur)
+(async () => {
+  const m = memo.lire();
+  const entree = m && m.n && DATA.e[await ident(m.n)];
+  if (!entree) return;
+  const r = await ouvrir(entree, m.n).catch(() => null);
+  if (!r) return memo.ecrire(null);
+  session = r; session.n = m.n;
+  montrerTirage(!!m.vu);
+})();
+
+// Neige
+const neige = document.querySelector(".neige");
+for (let i = 0; i < 28; i++) {
+  const f = document.createElement("span");
+  f.textContent = "❄";
+  f.style.left = Math.random() * 100 + "vw";
+  f.style.fontSize = 8 + Math.random() * 12 + "px";
+  f.style.animationDuration = 8 + Math.random() * 10 + "s";
+  f.style.animationDelay = -Math.random() * 18 + "s";
+  neige.appendChild(f);
+}
+</script>
+</body>
+</html>
